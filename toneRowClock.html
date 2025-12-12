@@ -1,394 +1,306 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
-<!-- Está basado en https://gist.github.com/eridal/256d8c684cc7538c71a6d105cb61c52c -->
-
 <head>
-<title>Tone Row Clock / Reloj de Serie de Alturas</title>
-<meta charset="utf-8">
-<style>
-canvas {
-  border: 1px solid #eee;
-  margin: 10px;
-}
-button {
-  margin: 2px;
-}
-.controls {
-  margin-bottom: 10px;
-}
-input {
-  width: 300px;
-}
-#container {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-}
-</style>
+  <meta charset="utf-8">
+  <title>Tone Row Clock / Reloj de Serie de Alturas</title>
+  <style>
+    canvas { border: 1px solid #eee; margin: 10px; }
+    button { margin: 2px; }
+    .controls { margin-bottom: 10px; }
+    input { width: 300px; }
+    #container { display: flex; flex-direction: row; align-items: flex-start; }
+    #piano { position: relative; width: 420px; height: 140px; margin-bottom: 10px; }
+    .white-key { position: absolute; width: 50px; height: 140px; background: #fff; border: 1px solid #444; border-radius: 4px; text-align: center; padding-top: 110px; box-sizing: border-box; cursor: pointer; font-weight: bold; }
+    .black-key { position: absolute; width: 35px; height: 90px; background: #222; color: white; border: 1px solid #111; border-radius: 4px; text-align: center; padding-top: 65px; box-sizing: border-box; cursor: pointer; z-index: 10; font-weight: bold; }
+    .enh { font-size: 11px; display: block; margin-top: -4px; }
+  </style>
 </head>
-
 <body>
 
-<div class="controls">
-  <!-- Botonera -->
-<style>
-#piano {
-  position: relative;
-  width: 420px;
-  height: 140px;
-  margin-bottom: 10px;
-}
+  <div class="controls">
+    <div id="piano">
+      <button class="white-key" data-note="C" style="left:0px;">C</button>
+      <button class="white-key" data-note="D" style="left:60px;">D</button>
+      <button class="white-key" data-note="E" style="left:120px;">E</button>
+      <button class="white-key" data-note="F" style="left:180px;">F</button>
+      <button class="white-key" data-note="G" style="left:240px;">G</button>
+      <button class="white-key" data-note="A" style="left:300px;">A</button>
+      <button class="white-key" data-note="B" style="left:360px;">B</button>
 
-/* Teclas blancas */
-.white-key {
-  position: absolute;
-  width: 50px;
-  height: 140px;
-  background: #fff;
-  border: 1px solid #444;
-  border-radius: 4px;
-  text-align: center;
-  padding-top: 110px;
-  box-sizing: border-box;
-  cursor: pointer;
-  font-weight: bold;
-}
+      <button class="black-key" data-note="C#" style="left:35px;">C#<span class="enh">Db</span></button>
+      <button class="black-key" data-note="D#" style="left:95px;">D#<span class="enh">Eb</span></button>
 
-/* Teclas negras */
-.black-key {
-  position: absolute;
-  width: 35px;
-  height: 90px;
-  background: #222;
-  color: white;
-  border: 1px solid #111;
-  border-radius: 4px;
-  text-align: center;
-  padding-top: 65px;
-  box-sizing: border-box;
-  cursor: pointer;
-  z-index: 10;
-  font-weight: bold;
-}
+      <button class="black-key" data-note="F#" style="left:215px;">F#<span class="enh">Gb</span></button>
+      <button class="black-key" data-note="G#" style="left:275px;">G#<span class="enh">Ab</span></button>
+      <button class="black-key" data-note="A#" style="left:335px;">A#<span class="enh">Bb</span></button>
+    </div>
 
-/* Etiquetas pequeñas para las enarmónicas */
-.enh {
-  font-size: 11px;
-  display: block;
-  margin-top: -4px;
-}
-</style>
+    <input id="notelist" type="text" placeholder="Notas seleccionadas...">
+    <button id="generate">Generar</button>
 
-<div id="piano">
-
-  <!-- Teclas blancas -->
-  <button class="white-key" data-note="C" style="left:0px;">C</button>
-  <button class="white-key" data-note="D" style="left:60px;">D</button>
-  <button class="white-key" data-note="E" style="left:120px;">E</button>
-  <button class="white-key" data-note="F" style="left:180px;">F</button>
-  <button class="white-key" data-note="G" style="left:240px;">G</button>
-  <button class="white-key" data-note="A" style="left:300px;">A</button>
-  <button class="white-key" data-note="B" style="left:360px;">B</button>
-
-  <!-- Teclas negras (superpuestas) -->
-  <!-- Grupo C# / Db -->
-  <button class="black-key" data-note="C#" style="left:35px;">C#<span class="enh">Db</span></button>
-  <button class="black-key" data-note="D#" style="left:95px;">D#<span class="enh">Eb</span></button>
-
-  <!-- espacio entre E–F -->
-
-  <!-- Grupo F# / Gb -->
-  <button class="black-key" data-note="F#" style="left:215px;">F#<span class="enh">Gb</span></button>
-  <button class="black-key" data-note="G#" style="left:275px;">G#<span class="enh">Ab</span></button>
-  <button class="black-key" data-note="A#" style="left:335px;">A#<span class="enh">Bb</span></button>
-
-</div>
-
-
-
-  <!-- Cuadro editable -->
-  <input id="notelist" type="text" placeholder="Notas seleccionadas...">
-
-  <!-- Botón generar -->
-  <button id="generate">Generar</button>
-
-  <!-- Rotación -->
-  <div style="margin-top:10px;">
-    Rotación: <input id="rotate" type="range" min="0" max="360" step="30" value="0">
-    <span id="rotval">0°</span>
-  </div>
-</div>
-
-<div id="container">
-  <div>
-    <p>Círculo original</p>
-    <canvas id="left" width="400" height="400"></canvas>
+    <div style="margin-top:10px;">
+      Rotación: <input id="rotate" type="range" min="0" max="360" step="30" value="0">
+      <span id="rotval">0°</span>
+    </div>
   </div>
 
-  <div>
-    <p>Círculo rotado</p>
-    <canvas id="right" width="400" height="400"></canvas>
+  <div id="container">
+    <div>
+      <p>Círculo original</p>
+      <canvas id="left" width="400" height="400"></canvas>
+    </div>
+    <div>
+      <p>Círculo rotado</p>
+      <canvas id="right" width="400" height="400"></canvas>
+    </div>
   </div>
-</div>
 
-<div style="margin-top:20px;">
-  <button id="toggleCircleMode">Transformar a círculo de quintas</button>
-</div>
+  <div style="margin-top:20px;">
+    <button id="toggleCircleMode">Transformar a círculo de quintas</button>
+  </div>
 
 <script>
-// =============================
-// CONFIGURACIÓN DE NOTAS
-// =============================
+/* ===========================
+   CONFIGURACIÓN DE NOTAS
+   =========================== */
 const circleChromatic = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
 const circleFifths    = ["C","G","D","A","E","B","F#","C#","Ab","Eb","Bb","F"];
 
 let useFifths = false;
 let allNotes = circleChromatic;
 
-
+/* enarmónicos */
 const enharmonics = {
-  "C#": "C#",
-  "Db": "C#",
-
-  "D#": "Eb",
-  "Eb": "Eb",
-
-  "F#": "F#",
-  "Gb": "F#",
-
-  "G#": "Ab",
-  "Ab": "Ab",
-
-  "A#": "Bb",
-  "Bb": "Bb",
-
-  // Notas naturales
-  "C": "C",
-  "D": "D",
-  "E": "E",
-  "F": "F",
-  "G": "G",
-  "A": "A",
-  "B": "B"
+  "C#":"C#","Db":"C#",
+  "D#":"Eb","Eb":"Eb",
+  "F#":"F#","Gb":"F#",
+  "G#":"Ab","Ab":"Ab",
+  "A#":"Bb","Bb":"Bb",
+  "C":"C","D":"D","E":"E","F":"F","G":"G","A":"A","B":"B"
 };
+function normalize(note){ return enharmonics[note] || null; }
+function noteIndex(note){ return allNotes.indexOf(note); }
 
-function normalize(note){
-  return enharmonics[note] || null;
-}
-
-
-function noteIndex(note){
-  return allNotes.indexOf(note);
-}
-
-// Activar botones del piano
+/* botones piano agregan nota al input */
 document.querySelectorAll("#piano button").forEach(btn => {
-  btn.onclick = () => {
-    const n = normalize(btn.dataset.note); // normaliza la nota seleciconada en el piano (traduce enarmonías)
+  btn.addEventListener("click", () => {
+    const n = normalize(btn.dataset.note);
     const box = document.getElementById("notelist");
+    if (!n) return;
     if (box.value.trim() === "") box.value = n;
     else box.value += "," + n;
-  };
+  });
 });
 
-// =============================
-// CÁLCULOS GEOMÉTRICOS
-// =============================
+/* ===========================
+   GEOMETRÍA Y DIBUJO
+   =========================== */
 function baseAngleForDegree(d) {
-  // Hace que C quede arriba (puedes ajustar el offset si querés otra orientación)
+  // orienta C hacia arriba (se puede ajustar)
   return (2 * Math.PI / 12) * (d - 3);
 }
 
-// devuelve coordenadas (x,y) relativas al centro para un grado d y radio rd,
-// teniendo en cuenta una rotación adicional rotationRad (radianes)
-function posForDegree(d, rd, rotationRad){
+function posForDegree(d, rd, rotationRad) {
   const a = baseAngleForDegree(d) + rotationRad;
-  return {
-    x: rd * Math.cos(a),
-    y: rd * Math.sin(a),
-    angle: a
-  };
+  return { x: rd * Math.cos(a), y: rd * Math.sin(a), angle: a };
 }
 
-// =============================
-// DIBUJADO
-// =============================
-// degrees: array de valores 0..11 para las notas seleccionadas (en orden)
-// rotateDeg: grados de rotación aplicados a todo (rueda + polígono + posiciones)
-// keepTextUpright: true (querés que las etiquetas siempre estén derechas)
-function drawCircle(canvas, degrees, rotateDeg=0, keepTextUpright=true){
+/* drawCircle: dibuja etiquetas sin rotar (como pediste).
+   rotateDeg afecta la posición de los nodos y líneas,
+   pero las etiquetas se dibujan con el ángulo base. */
+function drawCircle(canvas, degrees, rotateDeg = 0) {
   const ctx = canvas.getContext("2d");
-  const cw = canvas.width;
-  const ch = canvas.height;
+  const cw = canvas.width, ch = canvas.height;
   const rd = Math.min(cw, ch) / 3;
-  const rotationRad = (rotateDeg * Math.PI / 180);
+  const rotationRad = rotateDeg * Math.PI / 180;
 
-  // Clear canvas
-  ctx.clearRect(0,0,cw,ch);
-
-  // Centramos el sistema
+  ctx.clearRect(0, 0, cw, ch);
   ctx.save();
   ctx.translate(cw/2, ch/2);
 
-  // --- DIBUJAR CÍRCULO Y RAYAS (usar posiciones rotadas) ---
-  // Círculo exterior
-  ctx.beginPath();
-  ctx.arc(0, 0, rd, 0, Math.PI*2);
-  ctx.strokeStyle = "#aaa";
-  ctx.stroke();
+  // círculo exterior
+  ctx.beginPath(); ctx.arc(0,0,rd,0,Math.PI*2); ctx.strokeStyle = "#aaa"; ctx.stroke();
 
-  // 12 marcas radiales
-  for (let d = 0; d < 12; d++){
-    const p1 = posForDegree(d, rd * 0.95, rotationRad);
-    const p2 = posForDegree(d, rd * 1.05, rotationRad);
-    ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.strokeStyle = "#bbb";
-    ctx.stroke();
+  // marcas radiales (usando rotación)
+  for (let d=0; d<12; d++){
+    const p1 = posForDegree(d, rd*0.95, rotationRad);
+    const p2 = posForDegree(d, rd*1.05, rotationRad);
+    ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.strokeStyle="#bbb"; ctx.stroke();
   }
 
-// --- DIBUJAR POLÍGONO (segmentos individuales) ---
-if (degrees.length > 1){
-  for (let i = 0; i < degrees.length; i++) {
-    const current = posForDegree(degrees[i], rd, rotationRad);
-    const next    = posForDegree(
-      degrees[(i + 1) % degrees.length], // conecta con el siguiente o con el primero
-      rd,
-      rotationRad
-    );
-
-    // Último segmento → punteado
-    if (i === degrees.length - 1) {
-      ctx.setLineDash([6, 6]); // línea punteada
-    } else {
-      ctx.setLineDash([]);     // línea normal
+  // polígono (segmentos)
+  if (degrees.length > 1){
+    for (let i=0; i<degrees.length; i++){
+      const cur = posForDegree(degrees[i], rd, rotationRad);
+      const nxt = posForDegree(degrees[(i+1)%degrees.length], rd, rotationRad);
+      if (i === degrees.length - 1) ctx.setLineDash([6,6]); else ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(cur.x, cur.y); ctx.lineTo(nxt.x, nxt.y);
+      ctx.strokeStyle = "#333"; ctx.lineWidth = 1.5; ctx.stroke();
     }
-
-    ctx.beginPath();
-    ctx.moveTo(current.x, current.y);
-    ctx.lineTo(next.x, next.y);
-    ctx.strokeStyle = "#333";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    ctx.setLineDash([]); ctx.lineWidth = 1;
   }
 
-  // restaurar estilo
-  ctx.setLineDash([]);
-  ctx.lineWidth = 1;
-}
+  // nodos
+  degrees.forEach((deg,i) => {
+    const p = posForDegree(deg, rd, rotationRad);
+    ctx.beginPath(); ctx.arc(p.x,p.y,6,0,Math.PI*2);
+    if (i === 0) ctx.fillStyle = "green";
+    else if (i === degrees.length - 1) ctx.fillStyle = "red";
+    else ctx.fillStyle = "#111";
+    ctx.fill();
+  });
 
-
-// --- DIBUJAR PUNTOS EN CADA NOTA SELECCIONADA ---
-degrees.forEach((deg, i) => {
-  const p = posForDegree(deg, rd, rotationRad);
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, 6, 0, Math.PI*2);
-
-  if (i === 0) {
-    ctx.fillStyle = "green";   // primer nodo
-  } else if (i === degrees.length - 1) {
-    ctx.fillStyle = "red";     // último nodo
-  } else {
-    ctx.fillStyle = "#111";    // nodos intermedios
-  }
-
-  ctx.fill();
-});
-
-
-  // Restaurar antes de dibujar texto (pero manteniéndonos centrados)
-  // NO restauramos todo al origen; dejamos el centro, pero no aplicamos rotación
   ctx.restore();
-  ctx.save();
-  ctx.translate(cw/2, ch/2);
 
-  // --- DIBUJAR ETIQUETAS DE LAS 12 NOTAS (posición rotada, texto no rotado) ---
-  ctx.font = "12px sans-serif";
-  ctx.fillStyle = "#111";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-for (let d = 0; d < 12; d++){
-    // Usar ángulo base SIN rotación
+  // etiquetas: usar baseAngleForDegree (sin rotación)
+  ctx.save(); ctx.translate(cw/2, ch/2);
+  ctx.font = "12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let d=0; d<12; d++){
     const a = baseAngleForDegree(d);
     const x = rd * 1.2 * Math.cos(a);
     const y = rd * 1.2 * Math.sin(a);
-
     ctx.fillText(allNotes[d], x, y);
-}
-
-
+  }
   ctx.restore();
 }
 
-// =============================
-// CONTROL DE INTERFAZ
-// =============================
-let currentDegrees = [];
+/* ===========================
+   CONTROL E INTERACCIÓN (solo izquierdo)
+   =========================== */
+const leftCanvas = document.getElementById("left");
+const rightCanvas = document.getElementById("right");
+const rotateInput = document.getElementById("rotate");
+const rotValSpan = document.getElementById("rotval");
+let currentDegrees = [];   // array de índices 0..11
+let isDragging = false;
+let dragDegrees = [];      // secuencia durante el drag
 
-function remapDegrees(degrees, fromSet, toSet) {
+/* utilidad: detectar nodo en coordenadas del canvas (clientX/Y) */
+function detectDegreeAtPositionOnCanvas(clientX, clientY, canvas, rotateDeg=0){
+  const rect = canvas.getBoundingClientRect();
+  const cx = clientX - rect.left - canvas.width/2;
+  const cy = clientY - rect.top  - canvas.height/2;
+  const rd = Math.min(canvas.width, canvas.height) / 3;
+  const rotationRad = rotateDeg * Math.PI / 180;
+
+  for (let d=0; d<12; d++){
+    const p = posForDegree(d, rd, rotationRad);
+    const dx = cx - p.x, dy = cy - p.y;
+    if (Math.sqrt(dx*dx + dy*dy) < 12) return d;
+  }
+  return null;
+}
+
+/* eventos en el canvas izquierdo (solo este es interactivo) */
+leftCanvas.addEventListener("mousedown", (e) => {
+  const d = detectDegreeAtPositionOnCanvas(e.clientX, e.clientY, leftCanvas, 0); // izquierda sin rotación
+  if (d !== null) {
+    isDragging = true;
+    dragDegrees = [d];
+    // retroalimentación inmediata: dibujo en ambos canvases (derecho con rotación actual)
+    drawCircle(leftCanvas, dragDegrees, 0);
+    drawCircle(rightCanvas, dragDegrees, parseInt(rotateInput.value));
+  }
+});
+
+leftCanvas.addEventListener("mousemove", (e) => {
+  if (!isDragging) return;
+  const d = detectDegreeAtPositionOnCanvas(e.clientX, e.clientY, leftCanvas, 0);
+  if (d !== null && (dragDegrees.length === 0 || dragDegrees[dragDegrees.length-1] !== d)) {
+    dragDegrees.push(d);
+    drawCircle(leftCanvas, dragDegrees, 0);
+    drawCircle(rightCanvas, dragDegrees, parseInt(rotateInput.value));
+  }
+});
+
+/* terminar arrastre si suelta dentro del canvas */
+leftCanvas.addEventListener("mouseup", (e) => {
+  if (!isDragging) return;
+  finishDrag();
+});
+
+/* también terminar si sale del canvas con el mouse */
+leftCanvas.addEventListener("mouseleave", (e) => {
+  // opcional: podrías querer que no termine al salir; aquí lo terminamos
+  if (isDragging) finishDrag();
+});
+
+/* y si sueltan fuera de la ventana */
+window.addEventListener("mouseup", (e) => {
+  if (isDragging) finishDrag();
+});
+
+function finishDrag(){
+  if (!isDragging) return;
+  isDragging = false;
+  currentDegrees = dragDegrees.slice();
+  // volcar al input
+  const notes = currentDegrees.map(d => allNotes[d]);
+  document.getElementById("notelist").value = notes.join(",");
+  // dibujar definitivo
+  drawCircle(leftCanvas, currentDegrees, 0);
+  drawCircle(rightCanvas, currentDegrees, parseInt(rotateInput.value));
+}
+
+/* generar desde el input (botón) */
+document.getElementById("generate").addEventListener("click", () => {
+  const raw = document.getElementById("notelist").value.trim();
+  if (!raw) currentDegrees = [];
+  else {
+    currentDegrees = raw.split(",")
+      .map(s => normalize(s.trim()))
+      .filter(n => n !== null)
+      .map(n => noteIndex(n))
+      .filter(d => d >= 0);
+  }
+  drawCircle(leftCanvas, currentDegrees, 0);
+  drawCircle(rightCanvas, currentDegrees, parseInt(rotateInput.value));
+});
+
+/* slider de rotación: solo redibuja el derecho (no interactivo) */
+rotateInput.addEventListener("input", () => {
+  let v = Math.round(parseInt(rotateInput.value) / 30) * 30;
+  rotateInput.value = v;
+  rotValSpan.textContent = v + "°";
+  // redibujar: el derecho debe replicar al izquierdo con rotación v
+  // si estamos arrastrando, usamos dragDegrees para mostrar feedback
+  const degreesToShow = isDragging ? dragDegrees : currentDegrees;
+  drawCircle(rightCanvas, degreesToShow, v);
+});
+
+/* cambiar entre círculo cromático / quintas */
+function remapDegrees(degrees, fromSet, toSet){
+  // fromSet, toSet: arrays de nombres de notas ordenadas según el círculo actual
   return degrees.map(d => {
     const note = fromSet[d];
     return toSet.indexOf(note);
   });
 }
 
-document.getElementById("generate").onclick = () => {
-  const raw = document.getElementById("notelist").value.trim();
-  if (!raw) currentDegrees = [];
-  else {
-    const arr = raw.split(",").map(s => s.trim()).filter(s => s.length > 0);
-    currentDegrees = arr
-      .map(n => normalize(n))     // convertir todas las notas
-      .filter(n => n !== null)     // descartar notas inválidas
-      .map(n => noteIndex(n))      // obtener índice definitivo
-      .filter(d => d >= 0);
-
-  }
-
-  drawCircle(document.getElementById("left"), currentDegrees, 0);
-  const deg = parseInt(document.getElementById("rotate").value);
-  drawCircle(document.getElementById("right"), currentDegrees, deg);
-};
-
-document.getElementById("rotate").oninput = () => {
-  let v = parseInt(document.getElementById("rotate").value);
-  // asegurar múltiplo exacto de 30
-  v = Math.round(v / 30) * 30;
-  document.getElementById("rotate").value = v;
-
-  document.getElementById("rotval").textContent = v + "°";
-  drawCircle(document.getElementById("right"), currentDegrees, v);
-};
-
-document.getElementById("toggleCircleMode").onclick = () => {
+document.getElementById("toggleCircleMode").addEventListener("click", () => {
   const btn = document.getElementById("toggleCircleMode");
-
   if (!useFifths) {
-    // activar círculo de quintas
+    // pasar a círculo de quintas
     currentDegrees = remapDegrees(currentDegrees, circleChromatic, circleFifths);
     allNotes = circleFifths;
     useFifths = true;
     btn.textContent = "Transformar a círculo cromático";
-
   } else {
-    // volver al círculo cromático
+    // volver al cromático
     currentDegrees = remapDegrees(currentDegrees, circleFifths, circleChromatic);
     allNotes = circleChromatic;
     useFifths = false;
     btn.textContent = "Transformar a círculo de quintas";
   }
+  // dibujar ambos (right con la rotación actual)
+  drawCircle(leftCanvas, currentDegrees, 0);
+  drawCircle(rightCanvas, currentDegrees, parseInt(rotateInput.value));
+});
 
-  drawCircle(document.getElementById("left"), currentDegrees, 0);
-  const deg = parseInt(document.getElementById("rotate").value);
-  drawCircle(document.getElementById("right"), currentDegrees, deg);
-};
+/* inicialización */
+drawCircle(leftCanvas, [], 0);
+drawCircle(rightCanvas, [], 0);
 
-// Dibujo inicial vacío (con las 12 etiquetas)
-drawCircle(document.getElementById("left"), [], 0);
-drawCircle(document.getElementById("right"), [], 0);
 </script>
-
 </body>
 </html>
